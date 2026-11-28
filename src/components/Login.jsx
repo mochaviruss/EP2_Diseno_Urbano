@@ -1,13 +1,12 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import CarruselZoom from './CarruselZoom';
-import { syncProjectsFromApi } from '../data/db';
+import { syncProjectsFromApi, API_URL } from '../data/db';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://35.175.222.93:8080/api/v1';
 
 const BANNERS = [
-  { src: '/img/banner1.jpg', titulo: 'Disenamos espacios para vivir', texto: 'Mas de 15 anos creando proyectos de arquitectura y urbanismo.' },
+  { src: '/img/banner1.jpg', titulo: 'Diseñamos espacios para vivir', texto: 'Más de 15 años creando proyectos de arquitectura y urbanismo.' },
   { src: '/img/banner2.jpg', titulo: 'Sigue tu proyecto en tiempo real', texto: 'Revisa el estado y avance de tus proyectos desde cualquier dispositivo.' },
-  { src: '/img/banner3.jpg', titulo: 'Un solo equipo, todo coordinado', texto: 'Arquitectos, disenadores e ingenieros trabajando en un mismo lugar.' },
+  { src: '/img/banner3.jpg', titulo: 'Un solo equipo, todo coordinado', texto: 'Arquitectos, diseñadores e ingenieros trabajando en un mismo lugar.' },
 ];
 
 const CREDENCIALES_POR_ROL = {
@@ -19,7 +18,7 @@ const CREDENCIALES_POR_ROL = {
   admin: 'admin@disenourbano.cl',
 };
 
-const Login = ({ onSelectRole }) => {
+const Login = ({ onSelectRole, aviso }) => {
   const [selectedRole, setSelectedRole] = useState('');
   const [password, setPassword] = useState('duoc123');
   const [error, setError] = useState('');
@@ -57,8 +56,8 @@ const Login = ({ onSelectRole }) => {
 
       await syncProjectsFromApi();
       onSelectRole(selectedRole);
-    } catch (err) {
-      setError('No se pudo autenticar con el servidor. Verifica tu contrasena (duoc123).');
+    } catch {
+      setError('No se pudo autenticar con el servidor. Verifica tu contraseña.');
     } finally {
       setLoading(false);
     }
@@ -74,7 +73,7 @@ const Login = ({ onSelectRole }) => {
     <div className="container my-4 my-md-5 px-3">
       <div className="text-center mb-4 mb-md-5">
         <h1 className="fw-bold display-5 display-md-4 fs-2 fs-md-1">Portal de Proyectos</h1>
-        <p className="text-muted fs-6">Sistema Integrado de Gestion Arquitectonica y Diseno Urbano</p>
+        <p className="text-muted fs-6">Sistema Integrado de Gestión Arquitectónica y Diseño Urbano</p>
       </div>
 
       <div className="mb-4">
@@ -90,7 +89,7 @@ const Login = ({ onSelectRole }) => {
               <video controls autoPlay muted loop playsInline className="w-100" poster="/img/recorrido-portada.jpg">
                 <source src="/img/recorrido.webm" type="video/webm" />
                 <source src="/img/recorrido.mp4" type="video/mp4" />
-                Tu navegador no soporta la reproduccion de video.
+                Tu navegador no soporta la reproducción de video.
               </video>
             </div>
           </div>
@@ -101,6 +100,7 @@ const Login = ({ onSelectRole }) => {
             <span className="text-muted small fw-bold">NR. 02</span>
             <h4 className="fw-bold mb-3 fs-5 fs-md-4">Acceso al Sistema (JWT)</h4>
             
+            {aviso && <div className="alert alert-warning py-2 small mb-3">{aviso}</div>}
             {error && <div className="alert alert-danger py-2 small mb-3">{error}</div>}
 
             <form onSubmit={handleSubmit}>
@@ -115,17 +115,17 @@ const Login = ({ onSelectRole }) => {
                   }}
                 >
                   <option value="">-- Seleccione su Perfil --</option>
-                  <option value="cliente">Cliente (cliente@disenourbano.cl)</option>
-                  <option value="arquitectura">Arquitectura (arquitecto@disenourbano.cl)</option>
-                  <option value="coordinacion">Coordinacion (coordinador@disenourbano.cl)</option>
-                  <option value="diseno">Diseno Grafico (disenador@disenourbano.cl)</option>
-                  <option value="estructural">Estructural (ingeniero@disenourbano.cl)</option>
-                  <option value="admin">Administracion (admin@disenourbano.cl)</option>
+                  <option value="cliente">Cliente</option>
+                  <option value="arquitectura">Arquitectura</option>
+                  <option value="coordinacion">Coordinación</option>
+                  <option value="diseno">Diseño Gráfico</option>
+                  <option value="estructural">Estructural</option>
+                  <option value="admin">Administración</option>
                 </select>
               </div>
 
               <div className="mb-4">
-                <label className="form-label small fw-bold text-uppercase text-muted">Contrasena</label>
+                <label className="form-label small fw-bold text-uppercase text-muted">Contraseña</label>
                 <input
                   type="password"
                   className="form-control form-control-lg fs-6"

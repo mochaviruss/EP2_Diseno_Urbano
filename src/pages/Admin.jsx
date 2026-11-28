@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Form, Row, Col, Alert } from 'react-bootstrap';
 import PaginaRol from '../components/PaginaRol';
 import PanelAdmin from '../components/PanelAdmin';
@@ -35,7 +35,7 @@ const Admin = () => {
       return;
     }
     if (listaProyectos.some((p) => p.code === codigo && p.id !== idEdicion)) {
-      setError(`Ya existe un proyecto con el codigo ${codigo}.`);
+      setError(`Ya existe un proyecto con el código ${codigo}.`);
       return;
     }
     setError(null);
@@ -88,8 +88,8 @@ const Admin = () => {
 
   return (
     <PaginaRol
-      titulo="Panel de Administracion"
-      subtitulo="Reportes consolidado de avance y gestion financiera de proyectos"
+      titulo="Panel de Administración"
+      subtitulo="Reportes consolidado de avance y gestión financiera de proyectos"
     >
       <div className="tarjeta-panel shadow-sm mb-4">
         <div className="tarjeta-panel-encabezado">

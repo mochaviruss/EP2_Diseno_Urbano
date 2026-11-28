@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Login from '../components/Login';
 
 const RUTAS = {
@@ -12,8 +12,9 @@ const RUTAS = {
 
 const Home = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
 
-  return <Login onSelectRole={(rol) => navigate(RUTAS[rol])} />;
+  return <Login onSelectRole={(rol) => navigate(RUTAS[rol])} aviso={state?.aviso} />;
 };
 
 export default Home;
