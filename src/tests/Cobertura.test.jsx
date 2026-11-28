@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -34,9 +34,9 @@ describe('Pruebas de Cobertura Completa (+85%) - Componentes, Páginas y Datos',
   });
 
   // 1. Base de datos (src/data/db.js -> 100%)
-  it('1. Ejecuta el ciclo CRUD completo en db.js (addProject, updateProject, deleteProject)', () => {
+  it('1. Ejecuta el ciclo CRUD completo en db.js (addProject, updateProject, deleteProject)', async () => {
     const totalInicial = getProjects().length;
-    const nuevo = addProject({
+    const nuevo = await addProject({
       code: 'PR888',
       name: 'Proyecto Cobertura',
       startDate: '2026-10-25',
@@ -47,15 +47,15 @@ describe('Pruebas de Cobertura Completa (+85%) - Componentes, Páginas y Datos',
     });
     expect(getProjects().length).toBe(totalInicial + 1);
 
-    updateProject(nuevo.id, { status: 'ENTREGADO', progress: 100 });
+    await updateProject(nuevo.id, { ...nuevo, status: 'ENTREGADO', progress: 100 });
     const actualizado = getProjects().find((p) => p.id === nuevo.id);
     expect(actualizado.status).toBe('ENTREGADO');
 
     // Casos de ID inexistente para cubrir las ramas condicionales de db.js
-    updateProject('ID_INEXISTENTE', { status: 'CANCELADO' });
-    deleteProject('ID_INEXISTENTE');
+    await updateProject('ID_INEXISTENTE', { status: 'CANCELADO' });
+    await deleteProject('ID_INEXISTENTE');
 
-    deleteProject(nuevo.id);
+    await deleteProject(nuevo.id);
     expect(getProjects().length).toBe(totalInicial);
   });
 
@@ -226,7 +226,7 @@ describe('Pruebas de Cobertura Completa (+85%) - Componentes, Páginas y Datos',
   });
 
   // 9. Pagina Admin.jsx (-> 95%+)
-  it('9. Cubre el flujo CRUD completo en la página Admin.jsx (validar vacío, crear, editar, cancelar y eliminar)', () => {
+  it('9. Cubre el flujo CRUD completo en la página Admin.jsx (validar vacío, crear, editar, cancelar y eliminar)', async () => {
     render(
       <MemoryRouter>
         <Admin />
@@ -248,13 +248,13 @@ describe('Pruebas de Cobertura Completa (+85%) - Componentes, Páginas y Datos',
     fireEvent.change(screen.getByLabelText('Avance (%)'), { target: { value: '50' } });
     fireEvent.change(screen.getByLabelText('Costo Estimado'), { target: { value: '1000000' } });
     fireEvent.click(screen.getByText('Guardar Proyecto'));
-    expect(screen.getByText('Torre Mirador Sur')).toBeInTheDocument();
+    expect(await screen.findByText('Torre Mirador Sur')).toBeInTheDocument();
 
     // 3) Editar un proyecto existente y actualizarlo
     fireEvent.click(screen.getAllByText('Editar')[0]);
     fireEvent.change(screen.getByLabelText('Nombre del Proyecto'), { target: { value: 'Proyecto Editado OK' } });
     fireEvent.click(screen.getByText('Actualizar Proyecto'));
-    expect(screen.getByText('Proyecto Editado OK')).toBeInTheDocument();
+    expect(await screen.findByText('Proyecto Editado OK')).toBeInTheDocument();
 
     // 4) Abrir modo edición y probar el botón Cancelar
     fireEvent.click(screen.getAllByText('Editar')[0]);
@@ -264,6 +264,6 @@ describe('Pruebas de Cobertura Completa (+85%) - Componentes, Páginas y Datos',
     // 5) Eliminar el proyecto recien creado
     const botonesEliminar = screen.getAllByText('Eliminar');
     fireEvent.click(botonesEliminar[botonesEliminar.length - 1]);
-    expect(screen.queryByText('Torre Mirador Sur')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Torre Mirador Sur')).not.toBeInTheDocument());
   });
 });
