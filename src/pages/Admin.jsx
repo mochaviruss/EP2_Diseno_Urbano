@@ -3,13 +3,15 @@ import { Form, Row, Col, Alert } from 'react-bootstrap';
 import PaginaRol from '../components/PaginaRol';
 import PanelAdmin from '../components/PanelAdmin';
 import { addProject, getProjects, deleteProject, updateProject, syncProjectsFromApi } from '../data/db';
+import { getClientes } from '../data/api';
 
 const Admin = () => {
-  const estadoInicial = { code: '', name: '', startDate: '', status: 'PLANIFICADO', progress: 0, estimatedCost: '' };
+  const estadoInicial = { code: '', name: '', startDate: '', status: 'PLANIFICADO', progress: 0, estimatedCost: '', clienteId: '' };
   const [formData, setFormData] = useState(estadoInicial);
   const [mensaje, setMensaje] = useState(null);
   const [error, setError] = useState(null);
   const [listaProyectos, setListaProyectos] = useState(() => [...getProjects()]);
+  const [clientes, setClientes] = useState([]);
   
   const [modoEdicion, setModoEdicion] = useState(false);
   const [idEdicion, setIdEdicion] = useState(null);
@@ -18,6 +20,7 @@ const Admin = () => {
     const actualizar = () => setListaProyectos([...getProjects()]);
     window.addEventListener('projectsUpdated', actualizar);
     syncProjectsFromApi();
+    getClientes().then(setClientes).catch(() => setClientes([]));
     return () => window.removeEventListener('projectsUpdated', actualizar);
   }, []);
 
@@ -41,12 +44,17 @@ const Admin = () => {
     setError(null);
     const datos = { ...formData, code: codigo, name: formData.name.trim(), progress: Number(formData.progress) };
 
-    if (modoEdicion) {
-      await updateProject(idEdicion, datos);
-      setMensaje('Proyecto actualizado con exito.');
-    } else {
-      await addProject(datos);
-      setMensaje('Proyecto agregado con exito.');
+    try {
+      if (modoEdicion) {
+        await updateProject(idEdicion, datos);
+        setMensaje('Proyecto actualizado con exito.');
+      } else {
+        await addProject(datos);
+        setMensaje('Proyecto agregado con exito.');
+      }
+    } catch (err) {
+      setError(err.message);
+      return;
     }
 
     setFormData(estadoInicial);
@@ -59,9 +67,13 @@ const Admin = () => {
 
   const handleDelete = async (id) => {
     if (window.confirm('Seguro que deseas eliminar este proyecto?')) {
-      await deleteProject(id);
-      if (id === idEdicion) cancelarEdicion();
-      setListaProyectos([...getProjects()]);
+      try {
+        await deleteProject(id);
+        if (id === idEdicion) cancelarEdicion();
+        setListaProyectos([...getProjects()]);
+      } catch (err) {
+        setError(err.message);
+      }
     }
   };
 
@@ -74,7 +86,8 @@ const Admin = () => {
       startDate: proyecto.startDate,
       status: proyecto.status,
       progress: proyecto.progress,
-      estimatedCost: proyecto.estimatedCost
+      estimatedCost: proyecto.estimatedCost,
+      clienteId: proyecto.clienteId || ''
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -132,6 +145,15 @@ const Admin = () => {
             <Form.Group controlId="estimatedCost" as={Col} md="6">
               <Form.Label className="form-label">Costo Estimado</Form.Label>
               <Form.Control type="text" name="estimatedCost" value={formData.estimatedCost} onChange={handleChange} required />
+            </Form.Group>
+            <Form.Group controlId="clienteId" as={Col} md="6">
+              <Form.Label className="form-label">Cliente</Form.Label>
+              <Form.Select name="clienteId" value={formData.clienteId} onChange={handleChange}>
+                <option value="">Sin cliente</option>
+                {clientes.map((c) => (
+                  <option key={c.id} value={c.id}>{c.nombre}</option>
+                ))}
+              </Form.Select>
             </Form.Group>
           </Row>
           <div className="d-flex gap-2">
