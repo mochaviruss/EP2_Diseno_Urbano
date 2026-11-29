@@ -13,6 +13,16 @@ Abrir `http://localhost:5173`.
 
 En la EC2 de AWS se usa `npm run dev -- --host` y se abre `http://IP-PUBLICA:5173`.
 
+## Backend
+
+La página usa la API de [EP3_Diseno_Urbano_Backend](https://github.com/mochaviruss/EP3_Diseno_Urbano_Backend), que tiene que estar encendida en `http://localhost:8080`. Si está en otra dirección, crear un archivo `.env` con:
+
+```
+VITE_API_URL=http://IP-PUBLICA:8080/api/v1
+```
+
+Para entrar se elige el perfil en el inicio. La contraseña de todos es `duoc123`.
+
 ## Comandos
 
 | Comando | Qué hace |
