@@ -18,20 +18,30 @@ const renderizar = () => {
 };
 
 const completar = async (user, correo, calle) => {
+  await user.selectOptions(await screen.findByLabelText('Proyecto'), '1');
   await user.type(screen.getByLabelText('Nombre Cliente'), 'Ana Rojas');
   await user.type(screen.getByLabelText('Correo'), correo);
   await user.type(screen.getByLabelText('Direccion del Proyecto'), calle);
   await user.type(screen.getByLabelText('Comuna'), 'Maipu');
-  await user.click(screen.getByRole('button', { name: 'Simular Pago' }));
+  await user.click(screen.getByRole('button', { name: 'Pagar Adelanto' }));
 };
 
 describe('Checkout', () => {
-  it('con datos correctos muestra la página de pago exitoso con el resumen', async () => {
+  it('solo muestra los proyectos del cliente que no están cancelados y calcula el adelanto', async () => {
+    const user = userEvent.setup();
+    renderizar();
+    await user.selectOptions(await screen.findByLabelText('Proyecto'), '1');
+    expect(screen.queryByText(/Edificio Residencial Norte/)).not.toBeInTheDocument();
+    expect(screen.getByText('$28.000.000')).toBeInTheDocument();
+  });
+
+  it('con datos correctos registra el pago en la API y muestra el resumen', async () => {
     const user = userEvent.setup();
     renderizar();
     await completar(user, 'ana@correo.cl', 'Av. Central 123');
-    expect(screen.getByText('Pago exitoso')).toBeInTheDocument();
+    expect(await screen.findByText('Pago exitoso')).toBeInTheDocument();
     expect(screen.getByText('Ana Rojas')).toBeInTheDocument();
+    expect(screen.getByText('$28.000.000')).toBeInTheDocument();
   });
 
   it('con una dirección de solo espacios muestra la página de error', async () => {
@@ -46,5 +56,18 @@ describe('Checkout', () => {
     renderizar();
     await completar(user, 'a@b', 'Av. Central 123');
     expect(screen.getByText('No se pudo realizar el pago')).toBeInTheDocument();
+  });
+
+  it('si el servidor no responde muestra el motivo en la página de error', async () => {
+    const user = userEvent.setup();
+    renderizar();
+    await user.selectOptions(await screen.findByLabelText('Proyecto'), '1');
+    fetch.mockRejectedValueOnce(new Error('Network Error'));
+    await user.type(screen.getByLabelText('Nombre Cliente'), 'Ana Rojas');
+    await user.type(screen.getByLabelText('Correo'), 'ana@correo.cl');
+    await user.type(screen.getByLabelText('Direccion del Proyecto'), 'Av. Central 123');
+    await user.type(screen.getByLabelText('Comuna'), 'Maipu');
+    await user.click(screen.getByRole('button', { name: 'Pagar Adelanto' }));
+    expect(await screen.findByText('No se pudo conectar con el servidor.')).toBeInTheDocument();
   });
 });

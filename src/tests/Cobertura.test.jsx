@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -25,6 +25,7 @@ import Ingeniero from '../pages/Ingeniero';
 import ResultadoCompra from '../pages/ResultadoCompra';
 
 import { initialProjects, getProjects, addProject, updateProject, deleteProject } from '../data/db';
+import { crearPago } from '../data/api';
 
 describe('Pruebas de Cobertura Completa (+85%) - Componentes, Páginas y Datos', () => {
   beforeEach(() => {
@@ -129,65 +130,78 @@ describe('Pruebas de Cobertura Completa (+85%) - Componentes, Páginas y Datos',
     expect(screen.getByText('No hay tareas de coordinación')).toBeInTheDocument();
   });
 
-  // 5. PanelDisenoGrafico y PanelEstructural (-> 100%)
-  it('5. Cubre formularios y validaciones en PanelDisenoGrafico y PanelEstructural', () => {
+  // 5. PanelDisenoGrafico y PanelEstructural envían a la API
+  it('5. Cubre formularios, envío y errores en PanelDisenoGrafico y PanelEstructural', async () => {
+    const onEnviar = vi.fn().mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('No se pueden subir entregables a un proyecto cancelado.'));
     const { unmount } = render(
       <>
-        <PanelDisenoGrafico projects={initialProjects} />
+        <PanelDisenoGrafico projects={initialProjects} onEnviar={onEnviar} />
         <PanelDisenoGrafico projects={[]} />
       </>
     );
 
-    // Envío vacio y envío completo en Diseño Grafico
     fireEvent.click(screen.getByText('SUBIR RECURSO VISUAL'));
     expect(window.alert).toHaveBeenCalledWith('Por favor complete todos los campos obligatorios.');
     fireEvent.change(screen.getByRole('combobox'), { target: { value: initialProjects[0].id } });
     fireEvent.change(screen.getByPlaceholderText(/Vista Axonométrica/i), { target: { value: 'Render Fachada' } });
     fireEvent.click(screen.getByText('SUBIR RECURSO VISUAL'));
-    expect(window.alert).toHaveBeenCalledWith('Render "Render Fachada" asignado correctamente al proyecto.');
+    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Render "Render Fachada" asignado correctamente al proyecto.'));
+    expect(onEnviar).toHaveBeenCalledWith(initialProjects[0].id, 'Render Fachada');
+    fireEvent.change(screen.getByPlaceholderText(/Vista Axonométrica/i), { target: { value: 'Otro render' } });
+    fireEvent.click(screen.getByText('SUBIR RECURSO VISUAL'));
+    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('No se pueden subir entregables a un proyecto cancelado.'));
     unmount();
 
+    const onEnviarMemoria = vi.fn().mockResolvedValue({});
     render(
       <>
-        <PanelEstructural projects={initialProjects} />
+        <PanelEstructural projects={initialProjects} onEnviar={onEnviarMemoria} />
         <PanelEstructural projects={[]} />
       </>
     );
 
-    // Envio vacio y envio completo en Panel Estructural
     fireEvent.click(screen.getByText('REGISTRAR INFORME TÉCNICO'));
     expect(window.alert).toHaveBeenCalledWith('Por favor complete la información técnica.');
     fireEvent.change(screen.getByRole('combobox'), { target: { value: initialProjects[0].id } });
     fireEvent.change(screen.getByPlaceholderText(/Detalle los coeficientes/i), { target: { value: 'Memoria Sísmica OK' } });
     fireEvent.click(screen.getByText('REGISTRAR INFORME TÉCNICO'));
-    expect(window.alert).toHaveBeenCalledWith('Memoria de cálculo cargada para la revisión del proyecto.');
+    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Memoria de cálculo cargada para la revisión del proyecto.'));
   });
 
-  // 6. PortalCliente (-> 100%)
-  it('6. Cubre buscador, observaciones y botones en PortalCliente', () => {
-    render(<PortalCliente projects={initialProjects} />);
+  // 6. PortalCliente con entregables
+  it('6. Cubre buscador, historial y revisión de entregables en PortalCliente', async () => {
+    const proyectosCliente = [
+      { id: 1, name: 'Casa Habitacion Lote 4', status: 'PLANIFICADO', startDate: '2025-10-01', lastDeliverable: 'Plano 1.0', progress: 45 },
+      { id: 2, name: 'Parque Urbano Las Rosas', status: 'ENTREGADO', startDate: null, lastDeliverable: 'N/A', progress: 100 },
+    ];
+    const entregables = [
+      { id: 1, tipo: 'PLANO', version: '1.0', descripcion: 'Planta primer piso', estado: 'PENDIENTE', proyecto: { id: 1 } },
+      { id: 2, tipo: 'RENDER', version: '1.0', descripcion: 'Vista fachada', estado: 'APELADO', observacion: 'Cambiar color', proyecto: { id: 2 } },
+    ];
+    const onRevisar = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    render(<PortalCliente projects={proyectosCliente} entregables={entregables} onRevisar={onRevisar} />);
 
-    const textareas = screen.getAllByPlaceholderText('Escribe aquí tus observaciones...');
-    fireEvent.change(textareas[0], { target: { value: 'Observación del cliente' } });
-    fireEvent.click(screen.getAllByText('APROBAR ENTREGABLE')[0]);
-    expect(window.alert).toHaveBeenCalledWith(`Entregable para "${initialProjects[0].name}" aprobado exitosamente.`);
-    fireEvent.click(screen.getAllByText('ENVIAR APELACIÓN')[0]);
-    expect(window.alert).toHaveBeenCalledWith(`Apelación enviada para "${initialProjects[0].name}".`);
+    expect(screen.getByText('(Cambiar color)')).toBeInTheDocument();
+    expect(screen.getByText('No hay entregables pendientes de revisión.')).toBeInTheDocument();
 
-    const buscador = screen.getByPlaceholderText(/Buscar proyecto por nombre/i);
-    fireEvent.change(buscador, { target: { value: 'TERMINO_SIN_RESULTADOS_999' } });
+    const observacion = screen.getByPlaceholderText('Escribe aquí tus observaciones...');
+    fireEvent.change(observacion, { target: { value: 'Todo correcto' } });
+    fireEvent.click(screen.getByText('APROBAR ENTREGABLE'));
+    expect(onRevisar).toHaveBeenCalledWith(1, true, 'Todo correcto');
+    await waitFor(() => expect(observacion.value).toBe(''));
+    fireEvent.click(screen.getByText('ENVIAR APELACIÓN'));
+    expect(onRevisar).toHaveBeenCalledWith(1, false, '');
+
+    fireEvent.change(screen.getByPlaceholderText(/Buscar proyecto por nombre/i), { target: { value: 'TERMINO_SIN_RESULTADOS_999' } });
     expect(screen.getByText('No se encontraron proyectos')).toBeInTheDocument();
   });
 
-  // 7. Páginas de Rol, Categorias, ProjectCard y ResultadoCompra (-> 100%)
-  it('7. Renderiza páginas de rol, filtra en Categorias y verifica ResultadoCompra sin estado', () => {
+  // 7. Páginas de Rol, Categorias, ProjectCard y ResultadoCompra
+  it('7. Renderiza páginas de rol, filtra en Categorias y verifica ResultadoCompra sin estado', async () => {
     render(
       <MemoryRouter>
         <Categorias />
-        <Cliente />
         <Coordinador />
-        <Disenador />
-        <Ingeniero />
         <ResultadoCompra exito={true} />
         <ProjectCard project={initialProjects[0]} />
       </MemoryRouter>
@@ -199,30 +213,70 @@ describe('Pruebas de Cobertura Completa (+85%) - Componentes, Páginas y Datos',
     fireEvent.click(screen.getByRole('button', { name: 'Entregados' }));
     fireEvent.click(screen.getByRole('button', { name: 'Todos' }));
     expect(screen.getByText('No hay un pago para mostrar.')).toBeInTheDocument();
+    expect(await screen.findByText('Pedro Soto')).toBeInTheDocument();
   });
 
-  // 8. Pagina Arquitecto.jsx (-> 95%+)
-  it('8. Cubre el formulario de Arquitecto.jsx (validación de error, registro exitoso y cancelar)', () => {
+  // 8. Pagina Arquitecto.jsx sube el plano a la API
+  it('8. Cubre el formulario de Arquitecto.jsx (validación, registro en la API y error del backend)', async () => {
     render(
       <MemoryRouter>
         <Arquitecto />
       </MemoryRouter>
     );
 
-    const btnGuardarPlano = screen.getByRole('button', { name: /Guardar Plano|Cargar Plano/i });
-    fireEvent.click(btnGuardarPlano);
+    await screen.findByRole('option', { name: 'Casa Habitacion Lote 4' });
+    expect(screen.queryByRole('option', { name: 'Edificio Residencial Norte' })).not.toBeInTheDocument();
+    const boton = screen.getByRole('button', { name: 'Cargar Plano' });
+    fireEvent.click(boton);
     expect(screen.getByText('Debe completar todos los campos obligatorios.')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Proyecto'), { target: { value: initialProjects[0].code } });
+    fireEvent.change(screen.getByLabelText('Proyecto'), { target: { value: '1' } });
     fireEvent.change(screen.getByLabelText('Numero de Version'), { target: { value: 'v3.0' } });
     fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2026-10-25' } });
     fireEvent.change(screen.getByLabelText('Comentario'), { target: { value: 'Ajuste de cotas' } });
+    fireEvent.click(boton);
+    expect(await screen.findByText(/Plano registrado exitosamente/i)).toBeInTheDocument();
 
-    fireEvent.click(btnGuardarPlano);
-    expect(screen.getByText(/Plano registrado exitosamente/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Proyecto'), { target: { value: '1' } });
+    fireEvent.change(screen.getByLabelText('Numero de Version'), { target: { value: 'v4.0' } });
+    fireEvent.change(screen.getByLabelText('Fecha'), { target: { value: '2026-10-26' } });
+    fireEvent.change(screen.getByLabelText('Comentario'), { target: { value: 'Otra versión' } });
+    fetch.mockRejectedValueOnce(new Error('Network Error'));
+    fireEvent.click(boton);
+    expect(await screen.findByText('No se pudo conectar con el servidor.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /Marcar Tarea/i }));
     expect(window.alert).toHaveBeenCalledWith("Marcado 'En Revision'.");
+  });
+
+  // 10. Páginas Cliente, Disenador e Ingeniero conectadas a la API
+  it('10. El cliente apela sin observación (error del backend) y luego aprueba', async () => {
+    render(
+      <MemoryRouter>
+        <Cliente />
+      </MemoryRouter>
+    );
+    fireEvent.click(await screen.findByText('ENVIAR APELACIÓN'));
+    expect(await screen.findByText('Debe escribir una observación para apelar.')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('APROBAR ENTREGABLE'));
+    expect(await screen.findByText('Entregable aprobado exitosamente.')).toBeInTheDocument();
+  });
+
+  it('11. Diseñador e Ingeniero envían sus entregables a la API', async () => {
+    const { unmount } = render(<MemoryRouter><Disenador /></MemoryRouter>);
+    await screen.findByRole('option', { name: 'Casa Habitacion Lote 4' });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } });
+    fireEvent.change(screen.getByPlaceholderText(/Vista Axonométrica/i), { target: { value: 'Render 3D' } });
+    fireEvent.click(screen.getByText('SUBIR RECURSO VISUAL'));
+    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Render "Render 3D" asignado correctamente al proyecto.'));
+    unmount();
+
+    render(<MemoryRouter><Ingeniero /></MemoryRouter>);
+    await screen.findByRole('option', { name: 'Parque Urbano Las Rosas' });
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: '2' } });
+    fireEvent.change(screen.getByPlaceholderText(/Detalle los coeficientes/i), { target: { value: 'Memoria OK' } });
+    fireEvent.click(screen.getByText('REGISTRAR INFORME TÉCNICO'));
+    await waitFor(() => expect(window.alert).toHaveBeenCalledWith('Memoria de cálculo cargada para la revisión del proyecto.'));
   });
 
   // 9. Pagina Admin.jsx (-> 95%+)
@@ -247,8 +301,11 @@ describe('Pruebas de Cobertura Completa (+85%) - Componentes, Páginas y Datos',
     fireEvent.change(screen.getByLabelText('Fecha de Inicio'), { target: { value: '2026-10-25' } });
     fireEvent.change(screen.getByLabelText('Avance (%)'), { target: { value: '50' } });
     fireEvent.change(screen.getByLabelText('Costo Estimado'), { target: { value: '1000000' } });
+    await screen.findByRole('option', { name: 'Ana Rojas' });
+    fireEvent.change(screen.getByLabelText('Cliente'), { target: { value: '2' } });
     fireEvent.click(screen.getByText('Guardar Proyecto'));
     expect(await screen.findByText('Torre Mirador Sur')).toBeInTheDocument();
+    expect(within(screen.getByText('Torre Mirador Sur').closest('tr')).getByText('Ana Rojas')).toBeInTheDocument();
 
     // 3) Editar un proyecto existente y actualizarlo
     fireEvent.click(screen.getAllByText('Editar')[0]);
@@ -265,5 +322,19 @@ describe('Pruebas de Cobertura Completa (+85%) - Componentes, Páginas y Datos',
     const botonesEliminar = screen.getAllByText('Eliminar');
     fireEvent.click(botonesEliminar[botonesEliminar.length - 1]);
     await waitFor(() => expect(screen.queryByText('Torre Mirador Sur')).not.toBeInTheDocument());
+  });
+
+  // 12. Admin muestra los errores que responde el backend
+  it('12. Admin muestra el error del backend al intentar eliminar un proyecto con pagos', async () => {
+    await crearPago({ proyectoId: 1, nombre: 'Ana Rojas', correo: 'ana@correo.cl', calle: 'Av. Central 123', comuna: 'Maipu' });
+    render(
+      <MemoryRouter>
+        <Admin />
+      </MemoryRouter>
+    );
+
+    const fila = (await screen.findByText('PR001')).closest('tr');
+    fireEvent.click(within(fila).getByText('Eliminar'));
+    expect(await screen.findByText('No se puede eliminar un proyecto con pagos registrados.')).toBeInTheDocument();
   });
 });
