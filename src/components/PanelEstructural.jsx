@@ -1,17 +1,22 @@
 import React, { useState } from 'react';
 
-const PanelEstructural = ({ projects = [] }) => {
+const PanelEstructural = ({ projects = [], onEnviar }) => {
   const [selectedProject, setSelectedProject] = useState('');
   const [calcReport, setCalcReport] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedProject || !calcReport) {
+    if (!selectedProject || !calcReport.trim()) {
       alert('Por favor complete la información técnica.');
       return;
     }
-    alert(`Memoria de cálculo cargada para la revisión del proyecto.`);
-    setCalcReport('');
+    try {
+      await onEnviar(Number(selectedProject), calcReport.trim());
+      alert(`Memoria de cálculo cargada para la revisión del proyecto.`);
+      setCalcReport('');
+    } catch (err) {
+      alert(err.message);
+    }
   };
 
   return (

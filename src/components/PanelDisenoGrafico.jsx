@@ -1,17 +1,22 @@
 import React, { useState } from 'react';
 
-const PanelDisenoGrafico = ({ projects = [] }) => {
+const PanelDisenoGrafico = ({ projects = [], onEnviar }) => {
   const [selectedProject, setSelectedProject] = useState('');
   const [renderName, setRenderName] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedProject || !renderName) {
+    if (!selectedProject || !renderName.trim()) {
       alert('Por favor complete todos los campos obligatorios.');
       return;
     }
-    alert(`Render "${renderName}" asignado correctamente al proyecto.`);
-    setRenderName('');
+    try {
+      await onEnviar(Number(selectedProject), renderName.trim());
+      alert(`Render "${renderName}" asignado correctamente al proyecto.`);
+      setRenderName('');
+    } catch (err) {
+      alert(err.message);
+    }
   };
 
   return (

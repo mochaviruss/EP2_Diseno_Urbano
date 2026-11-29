@@ -20,17 +20,19 @@ const ResultadoCompra = ({ exito }) => {
           <h2>{exito ? 'Pago exitoso' : 'No se pudo realizar el pago'}</h2>
         </div>
         <Alert variant={exito ? 'success' : 'danger'}>
-          {exito ? 'Tu orden fue generada correctamente.' : 'Revisa tus datos e inténtalo de nuevo.'}
+          {exito ? 'Tu orden fue generada correctamente.' : state.mensaje || 'Revisa tus datos e inténtalo de nuevo.'}
         </Alert>
         <Table>
           <tbody>
+            {state.proyecto && <tr><th>Proyecto</th><td>{state.proyecto.code} - {state.proyecto.name}</td></tr>}
             <tr><th>Cliente</th><td>{state.nombre}</td></tr>
             <tr><th>Correo</th><td>{state.correo}</td></tr>
             <tr><th>Dirección</th><td>{state.calle}, {state.comuna}</td></tr>
+            {state.monto && <tr><th>Monto pagado</th><td>${Number(state.monto).toLocaleString('es-CL')}</td></tr>}
           </tbody>
         </Table>
-        <Link to={exito ? '/' : '/checkout'} className="btn btn-dark">
-          {exito ? 'Volver al inicio' : 'Intentar de nuevo'}
+        <Link to={exito ? '/cliente' : '/checkout'} className="btn btn-dark">
+          {exito ? 'Ir a mis proyectos' : 'Intentar de nuevo'}
         </Link>
       </div>
     </Container>

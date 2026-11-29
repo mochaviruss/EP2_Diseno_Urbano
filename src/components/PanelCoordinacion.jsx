@@ -1,6 +1,8 @@
 import React from 'react';
 
-const PanelCoordinacion = ({ projects = [] }) => {
+const COLORES = { APROBADO: 'bg-success', APELADO: 'bg-danger', PENDIENTE: 'bg-warning text-dark' };
+
+const PanelCoordinacion = ({ projects = [], entregables = [] }) => {
   return (
     <div className="card shadow-sm p-3 p-md-4 border-0">
       <span className="text-muted small fw-bold">NR. 03</span>
@@ -26,6 +28,40 @@ const PanelCoordinacion = ({ projects = [] }) => {
           <h5 className="fw-bold mb-1">No hay tareas de coordinación</h5>
           <p className="small mb-0 text-muted">Actualmente no existen cronogramas ni hitos pendientes.</p>
         </div>
+      )}
+
+      <h4 className="fw-bold mt-5 mb-3 fs-5">Entregables del Equipo</h4>
+      {entregables.length > 0 ? (
+        <div className="table-responsive">
+          <table className="table align-middle text-nowrap">
+            <thead>
+              <tr>
+                <th>TIPO</th>
+                <th>PROYECTO</th>
+                <th>VERSIÓN</th>
+                <th>AUTOR</th>
+                <th>FECHA</th>
+                <th>ESTADO</th>
+                <th>OBSERVACIÓN</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entregables.map((e) => (
+                <tr key={e.id}>
+                  <td className="fw-bold">{e.tipo}</td>
+                  <td>{e.proyecto?.name}</td>
+                  <td>{e.version}</td>
+                  <td>{e.autor?.nombre}</td>
+                  <td>{e.fecha}</td>
+                  <td><span className={`badge ${COLORES[e.estado]}`}>{e.estado}</span></td>
+                  <td>{e.observacion || '-'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="small text-muted">Todavía no hay entregables registrados.</p>
       )}
     </div>
   );

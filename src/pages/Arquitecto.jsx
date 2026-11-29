@@ -1,25 +1,45 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Form, Row, Col, Alert } from 'react-bootstrap';
 import PaginaRol from '../components/PaginaRol';
-import { getProjects } from '../data/db';
+import { getProyectos, crearEntregable } from '../data/api';
 
 const Arquitecto = () => {
   const [formData, setFormData] = useState({ proyecto: '', version: '', fecha: '', comentario: '' });
+  const [proyectos, setProyectos] = useState([]);
   const [mensaje, setMensaje] = useState(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    getProyectos()
+      .then((lista) => setProyectos(lista.filter((p) => p.status !== 'CANCELADO')))
+      .catch((e) => setError(e.message));
+  }, []);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const subirPlano = () => {
-    if (!formData.proyecto || !formData.version || !formData.fecha || !formData.comentario) {
-      setError(true); setMensaje(null); return;
+  const subirPlano = async () => {
+    if (!formData.proyecto || !formData.version.trim() || !formData.fecha || !formData.comentario.trim()) {
+      setError('Debe completar todos los campos obligatorios.');
+      setMensaje(null);
+      return;
     }
-    setError(false);
-    setMensaje("Plano registrado exitosamente. Control de versiones actualizado.");
-    setFormData({ proyecto: '', version: '', fecha: '', comentario: '' });
-    setTimeout(() => setMensaje(null), 3000);
+    try {
+      await crearEntregable({
+        proyectoId: Number(formData.proyecto),
+        version: formData.version.trim(),
+        fecha: formData.fecha,
+        descripcion: formData.comentario.trim()
+      });
+      setError(null);
+      setMensaje('Plano registrado exitosamente. Control de versiones actualizado.');
+      setFormData({ proyecto: '', version: '', fecha: '', comentario: '' });
+      setTimeout(() => setMensaje(null), 3000);
+    } catch (e) {
+      setMensaje(null);
+      setError(e.message);
+    }
   };
 
   return (
@@ -34,7 +54,7 @@ const Arquitecto = () => {
             <div className="tarjeta-panel-encabezado">
               <h2>Subir Nueva Version de Plano</h2>
             </div>
-            {error && <Alert variant="danger">Debe completar todos los campos obligatorios.</Alert>}
+            {error && <Alert variant="danger">{error}</Alert>}
             {mensaje && <Alert variant="success">{mensaje}</Alert>}
 
             <Form>
@@ -43,8 +63,8 @@ const Arquitecto = () => {
                   <Form.Label className="form-label">Proyecto</Form.Label>
                   <Form.Select name="proyecto" value={formData.proyecto} onChange={handleChange}>
                     <option value="">-- Seleccione --</option>
-                    {getProjects().map((p) => (
-                      <option key={p.id} value={p.code}>{p.name}</option>
+                    {proyectos.map((p) => (
+                      <option key={p.id} value={p.id}>{p.name}</option>
                     ))}
                   </Form.Select>
                 </Form.Group>
