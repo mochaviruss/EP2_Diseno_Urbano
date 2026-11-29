@@ -30,7 +30,9 @@ const mapFromBackend = (p) => ({
   status: p.status || 'PLANIFICADO',
   progress: Number(p.progress ?? 0),
   estimatedCost: formatCLP(p.estimatedCost),
-  image: p.image || '/img/proyecto-cliente.jpg'
+  image: p.image || '/img/proyecto-cliente.jpg',
+  clienteId: p.cliente?.id ?? null,
+  clienteNombre: p.cliente?.nombre || ''
 });
 
 const mapToBackend = (p) => ({
@@ -41,7 +43,8 @@ const mapToBackend = (p) => ({
   status: p.status || 'PLANIFICADO',
   progress: Number(p.progress || 0),
   estimatedCost: parseCostNumber(p.estimatedCost),
-  image: p.image || '/img/proyecto-cliente.jpg'
+  image: p.image || '/img/proyecto-cliente.jpg',
+  clienteId: p.clienteId ? Number(p.clienteId) : null
 });
 
 export const syncProjectsFromApi = async () => {
@@ -66,54 +69,43 @@ syncProjectsFromApi();
 
 export const getProjects = () => initialProjects;
 
-export const addProject = async (nuevoProyecto) => {
+const enviar = async (ruta, metodo, cuerpo) => {
+  let res;
   try {
-    const res = await fetch(`${API_URL}/proyectos`, {
-      method: 'POST',
+    res = await fetch(`${API_URL}${ruta}`, {
+      method: metodo,
       headers: getAuthHeaders(),
-      body: JSON.stringify(mapToBackend(nuevoProyecto))
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined
     });
-    if (res.ok) {
-      const creado = mapFromBackend(await res.json());
-      initialProjects.push(creado);
-      window.dispatchEvent(new Event('projectsUpdated'));
-      return creado;
-    }
-  } catch (err) {
-    console.error('Error al crear proyecto:', err);
+  } catch {
+    throw new Error('No se pudo conectar con el servidor.');
   }
+  if (!res.ok) {
+    const datos = await res.json().catch(() => null);
+    throw new Error(datos?.message || 'No se pudo completar la operación.');
+  }
+  return res;
+};
+
+export const addProject = async (nuevoProyecto) => {
+  const res = await enviar('/proyectos', 'POST', mapToBackend(nuevoProyecto));
+  const creado = mapFromBackend(await res.json());
+  initialProjects.push(creado);
+  window.dispatchEvent(new Event('projectsUpdated'));
+  return creado;
 };
 
 export const deleteProject = async (id) => {
-  try {
-    const res = await fetch(`${API_URL}/proyectos/${id}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders()
-    });
-    if (res.ok) {
-      const index = initialProjects.findIndex((project) => project.id === id);
-      if (index !== -1) initialProjects.splice(index, 1);
-      window.dispatchEvent(new Event('projectsUpdated'));
-    }
-  } catch (err) {
-    console.error('Error al eliminar proyecto:', err);
-  }
+  await enviar(`/proyectos/${id}`, 'DELETE');
+  const index = initialProjects.findIndex((project) => project.id === id);
+  if (index !== -1) initialProjects.splice(index, 1);
+  window.dispatchEvent(new Event('projectsUpdated'));
 };
 
 export const updateProject = async (id, proyectoActualizado) => {
-  try {
-    const res = await fetch(`${API_URL}/proyectos/${id}`, {
-      method: 'PUT',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(mapToBackend(proyectoActualizado))
-    });
-    if (res.ok) {
-      const actualizado = mapFromBackend(await res.json());
-      const index = initialProjects.findIndex((project) => project.id === id);
-      if (index !== -1) initialProjects[index] = actualizado;
-      window.dispatchEvent(new Event('projectsUpdated'));
-    }
-  } catch (err) {
-    console.error('Error al actualizar proyecto:', err);
-  }
+  const res = await enviar(`/proyectos/${id}`, 'PUT', mapToBackend(proyectoActualizado));
+  const actualizado = mapFromBackend(await res.json());
+  const index = initialProjects.findIndex((project) => project.id === id);
+  if (index !== -1) initialProjects[index] = actualizado;
+  window.dispatchEvent(new Event('projectsUpdated'));
 };
