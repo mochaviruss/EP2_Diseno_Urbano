@@ -1,87 +1,140 @@
-import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { BrowserRouter } from 'react-router-dom';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import App from '../App';
-import Header from '../components/Header';
-import Login from '../components/Login';
-import PanelAdmin from '../components/PanelAdmin';
-import { initialProjects } from '../data/db';
 
-describe('Pruebas Unitarias - Portal de Proyectos', () => {
+const crearTokenSimulado = (rol = 'ADMIN', correo = 'admin@disenourbano.cl') => {
+  const header = btoa(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const payload = btoa(JSON.stringify({ sub: correo, rol, exp: Math.floor(Date.now() / 1000) + 3600 }));
+  return `${header}.${payload}.firma`;
+};
 
-  // Test 1: Verificar el título principal en el Login
-  it('1. Debe renderizar el título principal en la pantalla de Login', () => {
-    render(<Login onSelectRole={() => {}} />);
-    expect(screen.getByText('Portal de Proyectos')).toBeInTheDocument();
+const proyectosMock = [
+  {
+    id: 1,
+    code: 'PRY-01',
+    name: 'Torre Residencial Mirador',
+    startDate: '2026-01-15',
+    lastDeliverable: 'Planos Base v1.0',
+    status: 'EN CURSO',
+    progress: 45,
+    estimatedCost: 120000000,
+    image: '/img/proyecto-cliente.jpg'
+  }
+];
+
+describe('Suite Principal de Integracion y Seguridad - Diseno Urbano', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+    window.history.pushState({}, '', '/');
+
+    global.fetch = vi.fn((url) => {
+      const u = String(url);
+      if (u.includes('/auth/renovar')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve({ token: localStorage.getItem('token'), rol: localStorage.getItem('rol') })
+        });
+      }
+      if (u.includes('/proyectos')) {
+        return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(proyectosMock) });
+      }
+      if (u.includes('/usuarios')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve([{ id: 1, nombre: 'Admin', correo: 'admin@disenourbano.cl', rol: 'ADMIN' }])
+        });
+      }
+      if (u.includes('/pagos')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve([{ id: 10, nombre: 'Cliente', correo: 'c@test.cl', monto: 12000000, estado: 'PAGADO', proyecto: proyectosMock[0] }])
+        });
+      }
+      if (u.includes('/entregables')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve([{ id: 5, tipo: 'PLANO', version: '1.0', descripcion: 'Planta 1', estado: 'PENDIENTE', proyecto: proyectosMock[0] }])
+        });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) });
+    });
   });
 
-  // Test 2: Verificar que existan las opciones de roles en el selector
-  it('2. Debe contener el selector con la opción de Administración', () => {
-    render(<Login onSelectRole={() => {}} />);
-    expect(screen.getByRole('option', { name: 'Administración' })).toBeInTheDocument();
+  it('1. Renderiza correctamente la pantalla inicial', () => {
+    render(<BrowserRouter><App /></BrowserRouter>);
+    expect(screen.getByText(/Portal de Proyectos/i)).toBeInTheDocument();
   });
 
-  // Test 3: Verificar que el Header muestre el título dinámico
-  it('3. Debe renderizar correctamente el título pasado por props al Header', () => {
-    render(<Header title="Panel de prueba" subtitle="Subtítulo de prueba" />);
-    expect(screen.getByText('Panel de prueba')).toBeInTheDocument();
+  it('2. Valida error cuando se intenta ingresar sin seleccionar rol', () => {
+    render(<BrowserRouter><App /></BrowserRouter>);
+    fireEvent.click(screen.getByRole('button', { name: /INGRESAR/i }));
+    expect(screen.getByText(/Debe seleccionar un perfil/i)).toBeInTheDocument();
   });
 
-  // Test 4: Verificar el botón de cerrar sesión en el Header
-  it('4. Debe llamar a la función onLogout al hacer clic en CERRAR SESIÓN', () => {
-    const handleLogout = vi.fn();
-    render(<Header title="Test" onLogout={handleLogout} />);
-    const btnLogout = screen.getByText('CERRAR SESIÓN');
-    fireEvent.click(btnLogout);
-    expect(handleLogout).toHaveBeenCalledTimes(1);
-  });
-
-  // Test 5: Verificar que la lista de datos simulados no esté vacía
-  it('5. Debe cargar los datos iniciales de los proyectos correctamente', () => {
-    expect(initialProjects.length).toBeGreaterThan(0);
-    expect(initialProjects[0]).toHaveProperty('code');
-  });
-
-  // Test 6: Verificar que la tabla de administración muestre los códigos de los proyectos
-  it('6. Debe renderizar los códigos de proyectos en el Panel de Administración', () => {
-    render(<PanelAdmin projects={initialProjects} />);
-    expect(screen.getByText('PR001')).toBeInTheDocument();
-  });
-
-  // Test 7: Verificar el cambio de vista al seleccionar un rol en la App
-  it('7. Debe cambiar la vista de Login al panel al seleccionar un rol', () => {
-    render(<MemoryRouter><App /></MemoryRouter>);
-    const select = screen.getByRole('combobox');
-    fireEvent.change(select, { target: { value: 'admin' } });
-    const btnIngresar = screen.getByText('INGRESAR');
-    fireEvent.click(btnIngresar);
-    expect(screen.getByText('Panel de Administración')).toBeInTheDocument();
-  });
-
-  // Test 8: Verificar que el botón Limpiar reinicie el selector de rol
-  it('8. Debe reiniciar el selector al hacer clic en LIMPIAR', () => {
-    render(<Login onSelectRole={() => {}} />);
+  it('3. Limpia el formulario de Login con el boton LIMPIAR', () => {
+    render(<BrowserRouter><App /></BrowserRouter>);
     const select = screen.getByRole('combobox');
     fireEvent.change(select, { target: { value: 'cliente' } });
-    const btnLimpiar = screen.getByText('LIMPIAR');
-    fireEvent.click(btnLimpiar);
+    expect(select.value).toBe('cliente');
+    fireEvent.click(screen.getByRole('button', { name: /LIMPIAR/i }));
     expect(select.value).toBe('');
   });
 
-  // Test 9: Verificar que se muestre el botón de exportación en el panel Admin
-  it('9. Debe renderizar el botón Exportar a Excel en el Panel de Administración', () => {
-    render(<PanelAdmin projects={initialProjects} />);
-    expect(screen.getByText('EXPORTAR A EXCEL')).toBeInTheDocument();
+  it('4. Bloquea el acceso directo por URL a /admin sin sesion', () => {
+    window.history.pushState({}, '', '/admin');
+    render(<BrowserRouter><App /></BrowserRouter>);
+    expect(screen.getByText(/Portal de Proyectos/i)).toBeInTheDocument();
   });
 
-  // Test 10: Verificar que la aplicación renderice el pie de página
- it('10. Debe renderizar el footer con la información del equipo', () => {
-    render(<MemoryRouter><App /></MemoryRouter>);
-    const select = screen.getByRole('combobox');
-    fireEvent.change(select, { target: { value: 'admin' } });
-    const btnIngresar = screen.getByText('INGRESAR');
-    fireEvent.click(btnIngresar);
-    expect(screen.getByText(/Diseño Urbano Team-Panco/i)).toBeInTheDocument();
+  it('5. Bloquea el acceso de un CLIENTE si intenta entrar a /admin por URL', () => {
+    localStorage.setItem('token', crearTokenSimulado('CLIENTE', 'cliente@disenourbano.cl'));
+    localStorage.setItem('rol', 'CLIENTE');
+    window.history.pushState({}, '', '/admin');
+    render(<BrowserRouter><App /></BrowserRouter>);
+    expect(screen.getByText(/Portal de Proyectos/i)).toBeInTheDocument();
+  });
+
+  it('6. Autentica rol ADMIN con JWT y guarda sesion en localStorage', async () => {
+    const tokenAdmin = crearTokenSimulado('ADMIN', 'admin@disenourbano.cl');
+    global.fetch = vi.fn((url) => {
+      if (String(url).includes('/auth/login')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve({ token: tokenAdmin, rol: 'ADMIN', nombre: 'Admin', correo: 'admin@disenourbano.cl' })
+        });
+      }
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) });
+    });
+
+    render(<BrowserRouter><App /></BrowserRouter>);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'admin' } });
+    fireEvent.click(screen.getByRole('button', { name: /INGRESAR/i }));
+
+    await waitFor(() => {
+      expect(localStorage.getItem('token')).toBe(tokenAdmin);
+      expect(localStorage.getItem('rol')).toBe('ADMIN');
+    });
+  });
+
+  it('7. Renderiza Panel Admin con pestanas de Proyectos, Usuarios y Finanzas', async () => {
+    localStorage.setItem('token', crearTokenSimulado('ADMIN'));
+    localStorage.setItem('rol', 'ADMIN');
+    window.history.pushState({}, '', '/admin');
+
+    render(<BrowserRouter><App /></BrowserRouter>);
+    await waitFor(() => expect(screen.getByText(/Panel de Administracion/i)).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText(/2\. Usuarios del Sistema/i));
+    await waitFor(() => expect(screen.getByText(/Usuarios Registrados/i)).toBeInTheDocument());
+
+    fireEvent.click(screen.getByText(/3\. Reporte Financiero/i));
+    await waitFor(() => expect(screen.getByText(/Total Adelantos Pagados/i)).toBeInTheDocument());
   });
 });
