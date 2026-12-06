@@ -28,6 +28,11 @@ import {
 } from '../data/api';
 import Arquitecto from '../pages/Arquitecto';
 import Checkout from '../pages/Checkout';
+import Categorias from '../pages/Categorias';
+import Cliente from '../pages/Cliente';
+import Coordinador from '../pages/Coordinador';
+import Disenador from '../pages/Disenador';
+import Ingeniero from '../pages/Ingeniero';
 import PanelDisenoGrafico from '../components/PanelDisenoGrafico';
 import PanelEstructural from '../components/PanelEstructural';
 import PanelCoordinacion from '../components/PanelCoordinacion';
@@ -82,10 +87,10 @@ describe('Suite Exhaustiva de Cobertura - Datos, API, Sesion y Componentes', () 
     guardarSesion(tkInicial, 'ADMIN');
 
     global.fetch = vi.fn(() =>
-        Promise.resolve({
-          ok: true,
-          json: () => Promise.resolve({ token: tkRenovado, rol: 'ADMIN', nombre: 'Admin', email: 'admin@disenourbano.cl' })
-        })
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve({ token: tkRenovado, rol: 'ADMIN', nombre: 'Admin', email: 'admin@disenourbano.cl' })
+      })
     );
 
     expect(await verificarYRenovarSesion()).toBe(true);
@@ -154,7 +159,7 @@ describe('Suite Exhaustiva de Cobertura - Datos, API, Sesion y Componentes', () 
 
   it('6. Maneja errores HTTP en api.js', async () => {
     global.fetch = vi.fn(() =>
-        Promise.resolve({ ok: false, status: 409, json: () => Promise.resolve({ message: 'Conflicto de negocio' }) })
+      Promise.resolve({ ok: false, status: 409, json: () => Promise.resolve({ message: 'Conflicto de negocio' }) })
     );
     await expect(crearUsuario({})).rejects.toThrow('Conflicto de negocio');
   });
@@ -162,7 +167,7 @@ describe('Suite Exhaustiva de Cobertura - Datos, API, Sesion y Componentes', () 
   it('7. Renderiza y valida Arquitecto.jsx', async () => {
     guardarSesion(tokenValido('ARQUITECTO'), 'ARQUITECTO');
     global.fetch = vi.fn(() =>
-        Promise.resolve({ ok: true, json: () => Promise.resolve([{ id: 1, code: 'PRY-01', name: 'Casa Norte', estimatedCost: 10000000 }]) })
+      Promise.resolve({ ok: true, json: () => Promise.resolve([{ id: 1, code: 'PRY-01', name: 'Casa Norte', estimatedCost: 10000000 }]) })
     );
 
     render(<BrowserRouter><Arquitecto /></BrowserRouter>);
@@ -175,7 +180,7 @@ describe('Suite Exhaustiva de Cobertura - Datos, API, Sesion y Componentes', () 
   it('8. Renderiza Checkout.jsx con seleccion de proyecto', async () => {
     guardarSesion(tokenValido('CLIENTE'), 'CLIENTE');
     global.fetch = vi.fn(() =>
-        Promise.resolve({ ok: true, json: () => Promise.resolve([{ id: 1, code: 'PRY-01', name: 'Loft Urbano', estimatedCost: 20000000 }]) })
+      Promise.resolve({ ok: true, json: () => Promise.resolve([{ id: 1, code: 'PRY-01', name: 'Loft Urbano', estimatedCost: 20000000 }]) })
     );
 
     render(<BrowserRouter><Checkout /></BrowserRouter>);
@@ -206,5 +211,22 @@ describe('Suite Exhaustiva de Cobertura - Datos, API, Sesion y Componentes', () 
     render(<BrowserRouter><PaginaRol titulo="Test" subtitulo="Sub"><div /></PaginaRol></BrowserRouter>);
     fireEvent.click(screen.getByRole('button', { name: /CERRAR SESI/i }));
     expect(obtenerToken()).toBeNull();
+  });
+
+  it('11. Renderiza paginas de Categorias y vistas de roles', async () => {
+    global.fetch = vi.fn(() =>
+      Promise.resolve({
+        ok: true,
+        json: () => Promise.resolve([{ id: 1, code: 'PRY-01', name: 'Proyecto Demo', category: 'Residencial', estimatedCost: 15000000 }])
+      })
+    );
+
+    const { rerender } = render(<BrowserRouter><Categorias /></BrowserRouter>);
+    rerender(<BrowserRouter><Cliente /></BrowserRouter>);
+    rerender(<BrowserRouter><Coordinador /></BrowserRouter>);
+    rerender(<BrowserRouter><Disenador /></BrowserRouter>);
+    rerender(<BrowserRouter><Ingeniero /></BrowserRouter>);
+
+    await waitFor(() => expect(global.fetch).toHaveBeenCalled());
   });
 });
