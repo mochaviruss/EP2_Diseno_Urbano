@@ -52,6 +52,7 @@ const PanelAdmin = ({ projects = [], onEditar, onEliminar }) => {
               <tr className="border-bottom">
                 <th>CÓDIGO</th>
                 <th>PROYECTO</th>
+                <th>CLIENTE</th>
                 <th>AVANCE</th>
                 <th>COSTO ESTIMADO</th>
                 <th>ESTADO</th>
@@ -63,6 +64,7 @@ const PanelAdmin = ({ projects = [], onEditar, onEliminar }) => {
                 <tr key={p.id}>
                   <td className="fw-bold">{p.code}</td>
                   <td>{p.name}</td>
+                  <td>{p.clienteNombre || 'Sin cliente'}</td>
                   <td>{p.progress}%</td>
                   <td>{p.estimatedCost}</td>
                   <td>

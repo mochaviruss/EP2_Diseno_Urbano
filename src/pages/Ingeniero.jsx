@@ -1,14 +1,15 @@
 import PaginaRol from '../components/PaginaRol';
 import PanelEstructural from '../components/PanelEstructural';
-import { getProjects } from '../data/db';
+import { useProyectos } from '../data/useProyectos';
 
 const Ingeniero = () => {
+  const proyectos = useProyectos();
   return (
     <PaginaRol
       titulo="Panel Estructural"
       subtitulo="Módulo de revisión de planos, reportes de fallas y entrega de cálculos"
     >
-      <PanelEstructural projects={getProjects()} />
+      <PanelEstructural projects={proyectos} />
     </PaginaRol>
   );
 };

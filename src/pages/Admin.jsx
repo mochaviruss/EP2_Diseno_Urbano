@@ -5,6 +5,7 @@ import PanelAdmin from '../components/PanelAdmin';
 import { addProject, getProjects, deleteProject, updateProject, syncProjectsFromApi } from '../data/db';
 import {
   listarUsuarios,
+  listarClientes,
   crearUsuario,
   actualizarUsuario,
   eliminarUsuario,
@@ -16,7 +17,7 @@ const Admin = () => {
   const [tabActiva, setTabActiva] = useState('proyectos');
 
   // --- ESTADO PROYECTOS ---
-  const estadoInicial = { code: '', name: '', startDate: '', status: 'PLANIFICADO', progress: 0, estimatedCost: '' };
+  const estadoInicial = { code: '', name: '', startDate: '', status: 'PLANIFICADO', progress: 0, estimatedCost: '', clienteId: '' };
   const [formData, setFormData] = useState(estadoInicial);
   const [mensaje, setMensaje] = useState(null);
   const [error, setError] = useState(null);
@@ -27,6 +28,7 @@ const Admin = () => {
   // --- ESTADO USUARIOS ---
   const usuarioInicial = { nombre: '', correo: '', clave: '', rol: 'CLIENTE' };
   const [usuarios, setUsuarios] = useState([]);
+  const [clientes, setClientes] = useState([]);
   const [formUsuario, setFormUsuario] = useState(usuarioInicial);
   const [idUsuarioEdicion, setIdUsuarioEdicion] = useState(null);
 
@@ -37,8 +39,9 @@ const Admin = () => {
     await syncProjectsFromApi();
     setListaProyectos([...getProjects()]);
     try {
-      const [usrs, pgs] = await Promise.all([listarUsuarios(), listarTodosPagos()]);
+      const [usrs, pgs, clts] = await Promise.all([listarUsuarios(), listarTodosPagos(), listarClientes()]);
       setUsuarios(usrs || []);
+      setClientes(clts || []);
       setPagos(pgs || []);
     } catch (err) {
       console.warn('Error cargando usuarios/pagos:', err);
@@ -78,12 +81,17 @@ const Admin = () => {
     setError(null);
     const datos = { ...formData, code: codigo, name: formData.name.trim(), progress: Number(formData.progress) };
 
-    if (modoEdicion) {
-      await updateProject(idEdicion, datos);
-      mostrarExito('Proyecto actualizado con exito.');
-    } else {
-      await addProject(datos);
-      mostrarExito('Proyecto agregado con exito.');
+    try {
+      if (modoEdicion) {
+        await updateProject(idEdicion, datos);
+        mostrarExito('Proyecto actualizado con exito.');
+      } else {
+        await addProject(datos);
+        mostrarExito('Proyecto agregado con exito.');
+      }
+    } catch (err) {
+      setError(err.message);
+      return;
     }
 
     setFormData(estadoInicial);
@@ -94,9 +102,14 @@ const Admin = () => {
 
   const handleDelete = async (id) => {
     if (window.confirm('Seguro que deseas eliminar este proyecto?')) {
-      await deleteProject(id);
-      if (id === idEdicion) cancelarEdicion();
-      setListaProyectos([...getProjects()]);
+      try {
+        await deleteProject(id);
+        if (id === idEdicion) cancelarEdicion();
+        setListaProyectos([...getProjects()]);
+        mostrarExito('Proyecto eliminado.');
+      } catch (err) {
+        setError(err.message);
+      }
     }
   };
 
@@ -109,7 +122,8 @@ const Admin = () => {
       startDate: proyecto.startDate,
       status: proyecto.status,
       progress: proyecto.progress,
-      estimatedCost: proyecto.estimatedCost
+      estimatedCost: proyecto.estimatedCost,
+      clienteId: proyecto.clienteId || ''
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -235,6 +249,15 @@ const Admin = () => {
                     <Form.Group controlId="estimatedCost" as={Col} md="6">
                       <Form.Label className="form-label">Costo Estimado</Form.Label>
                       <Form.Control type="text" name="estimatedCost" value={formData.estimatedCost} onChange={handleChange} required />
+                    </Form.Group>
+                    <Form.Group controlId="clienteId" as={Col} md="6">
+                      <Form.Label className="form-label">Cliente</Form.Label>
+                      <Form.Select name="clienteId" value={formData.clienteId} onChange={handleChange}>
+                        <option value="">Sin cliente</option>
+                        {clientes.map((c) => (
+                          <option key={c.id} value={c.id}>{c.nombre}</option>
+                        ))}
+                      </Form.Select>
                     </Form.Group>
                   </Row>
                   <div className="d-flex gap-2">

@@ -61,7 +61,7 @@ export async function verificarYRenovarSesion() {
     const token = obtenerToken();
     if (!token) return false;
     try {
-        const res = await fetch(`${API_URL}/auth/renovar`, {
+        const res = await fetch(`${API_URL}/acceso/renovar`, {
             method: 'POST',
             headers: authHeaders(false)
         });
