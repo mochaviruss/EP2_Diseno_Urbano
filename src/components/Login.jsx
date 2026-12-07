@@ -38,7 +38,7 @@ const Login = ({ onSelectRole }) => {
     const correo = CREDENCIALES_POR_ROL[selectedRole];
 
     try {
-      const response = await fetch(`${API_URL}/auth/login`, {
+      const response = await fetch(`${API_URL}/acceso/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ correo, clave: password })
