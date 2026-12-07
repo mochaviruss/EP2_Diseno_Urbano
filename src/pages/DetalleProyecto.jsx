@@ -1,12 +1,12 @@
 import { useParams, Link } from 'react-router-dom';
 import { Container, Row, Col, Alert, ProgressBar, Badge } from 'react-bootstrap';
-import { getProjects } from '../data/db';
+import { useProyectos } from '../data/useProyectos';
 
 const COLORES = { ENTREGADO: 'success', CANCELADO: 'danger', 'EN CURSO': 'primary' };
 
 const DetalleProyecto = () => {
   const { codigo } = useParams();
-  const proyecto = getProjects().find((p) => p.code === codigo);
+  const proyecto = useProyectos().find((p) => p.code === codigo);
 
   if (!proyecto) {
     return (

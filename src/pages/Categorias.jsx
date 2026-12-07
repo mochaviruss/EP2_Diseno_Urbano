@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Container, Row, Col, ButtonGroup, Button } from 'react-bootstrap';
 import ProjectCard from '../components/ProjectCard';
-import { getProjects } from '../data/db';
+import { useProyectos } from '../data/useProyectos';
 
 const Categorias = () => {
-  const [proyectos] = useState(getProjects);
+  const proyectos = useProyectos();
   const [filtro, setFiltro] = useState('TODOS');
 
   const proyectosFiltrados = filtro === 'TODOS' 
