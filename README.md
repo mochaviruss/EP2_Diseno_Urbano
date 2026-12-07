@@ -11,7 +11,21 @@ npm run dev
 
 Abrir `http://localhost:5173`.
 
-En la EC2 de AWS se usa `npm run dev -- --host` y se abre `http://IP-PUBLICA:5173`.
+## Backend
+
+La página usa la API de [EP3_Diseno_Urbano_Backend](https://github.com/danialday-arch/EP3_Diseno_Urbano_Backend). Tiene que estar levantado con el API Gateway en `http://localhost:8080`. Para otra dirección, crear un archivo `.env` con `VITE_API_URL=http://IP:8080/api/v1`.
+
+La página nunca llama a los microservicios por su nombre real, sino a los sinónimos del Gateway:
+
+| Sinónimo | Para qué |
+|---|---|
+| `/acceso` | Iniciar sesión y renovar el token |
+| `/cuentas` | CRUD de usuarios y lista de clientes |
+| `/obras` | CRUD de proyectos y proyectos del cliente |
+| `/avances` | Subir, listar y revisar entregables |
+| `/adelantos` | Pagar el adelanto, reporte de pagos y devoluciones |
+
+Para entrar se elige el perfil en el inicio. La contraseña de todos es `duoc123`.
 
 ## Comandos
 
@@ -32,7 +46,7 @@ En la EC2 de AWS se usa `npm run dev -- --host` y se abre `http://IP-PUBLICA:517
 | `/checkout` | Pago del adelanto |
 | `/checkout/exito` y `/checkout/error` | Resultado del pago |
 | `/cliente`, `/arquitecto`, `/disenador`, `/ingeniero`, `/coordinador` | Panel de cada rol |
-| `/admin` | Administración de proyectos |
+| `/admin` | Administración: proyectos, usuarios y reporte de pagos con devoluciones |
 
 ## Equipo
 
