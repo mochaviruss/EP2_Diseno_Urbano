@@ -31,31 +31,38 @@ describe('Suite Principal de Integracion y Seguridad - Diseno Urbano', () => {
 
     global.fetch = vi.fn((url) => {
       const u = String(url);
-      if (u.includes('/auth/renovar')) {
+      if (u.includes('/acceso/renovar')) {
         return Promise.resolve({
           ok: true,
           status: 200,
           json: () => Promise.resolve({ token: localStorage.getItem('token'), rol: localStorage.getItem('rol') })
         });
       }
-      if (u.includes('/proyectos')) {
+      if (u.includes('/obras')) {
         return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(proyectosMock) });
       }
-      if (u.includes('/usuarios')) {
+      if (u.includes('/cuentas/clientes')) {
+        return Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.resolve([{ id: 2, nombre: 'Ana Rojas', correo: 'cliente@disenourbano.cl', rol: 'CLIENTE' }])
+        });
+      }
+      if (u.includes('/cuentas')) {
         return Promise.resolve({
           ok: true,
           status: 200,
           json: () => Promise.resolve([{ id: 1, nombre: 'Admin', correo: 'admin@disenourbano.cl', rol: 'ADMIN' }])
         });
       }
-      if (u.includes('/pagos')) {
+      if (u.includes('/adelantos')) {
         return Promise.resolve({
           ok: true,
           status: 200,
           json: () => Promise.resolve([{ id: 10, nombre: 'Cliente', correo: 'c@test.cl', monto: 12000000, estado: 'PAGADO', proyecto: proyectosMock[0] }])
         });
       }
-      if (u.includes('/entregables')) {
+      if (u.includes('/avances')) {
         return Promise.resolve({
           ok: true,
           status: 200,
@@ -103,7 +110,7 @@ describe('Suite Principal de Integracion y Seguridad - Diseno Urbano', () => {
   it('6. Autentica rol ADMIN con JWT y guarda sesion en localStorage', async () => {
     const tokenAdmin = crearTokenSimulado('ADMIN', 'admin@disenourbano.cl');
     global.fetch = vi.fn((url) => {
-      if (String(url).includes('/auth/login')) {
+      if (String(url).includes('/acceso/login')) {
         return Promise.resolve({
           ok: true,
           status: 200,

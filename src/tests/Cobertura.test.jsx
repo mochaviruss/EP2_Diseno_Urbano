@@ -79,7 +79,7 @@ describe('Suite Exhaustiva de Cobertura - Datos, API, Sesion y Componentes', () 
     expect(obtenerToken()).toBeNull();
   });
 
-  it('3. Renueva token JWT via /auth/renovar y maneja error 401', async () => {
+  it('3. Renueva token JWT via /acceso/renovar y maneja error 401', async () => {
     expect(await verificarYRenovarSesion()).toBe(false);
 
     const tkInicial = tokenValido('ADMIN');
